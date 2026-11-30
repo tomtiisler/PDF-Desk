@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- Privacy lock: the page may only load its own files and can never send anything to another server. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>PDF Desk</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='6' y='3' width='20' height='26' rx='2' fill='%23fff' stroke='%2315171c' stroke-width='2'/%3E%3Cpath d='M10 20q5-4 12 0' stroke='%23e03131' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+<script src="vendor/pdf-lib.min.js"></script>
+</head>
+<body>
+<header>
+  <div class="grow"><h1>PDF <b>Desk</b></h1><p class="sub">Merge, reorder, rotate and mark up PDFs. Your files never leave this device.</p></div>
+  <div class="name"><input id="fname" value="merged.pdf" aria-label="File name" spellcheck="false"></div>
+  <button id="add"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add files</button>
+  <button id="save" class="pri" disabled><svg class="i" viewBox="0 0 24 24"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg>Save PDF</button>
+  <input id="file" type="file" multiple accept=".pdf,application/pdf,image/png,image/jpeg,image/webp,image/gif" hidden>
+</header>
+<div class="bar" id="bar" hidden>
+  <span class="info" id="info"></span>
+  <button data-b="rl" title="Rotate left"><svg class="i" viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2.3 5.7M4 4v7h7"/></svg>Left</button>
+  <button data-b="rr" title="Rotate right"><svg class="i" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>Right</button>
+  <button data-b="ml" title="Move earlier">← Earlier</button>
+  <button data-b="mr" title="Move later">Later →</button>
+  <button data-b="dup">Duplicate</button>
+  <button data-b="del">Delete</button>
+  <button data-b="ext">Save selected</button>
+  <button data-b="blank" data-any>Blank page</button>
+  <button data-b="all" data-any>Select all</button>
+  <button data-b="undo" data-any title="Undo (Ctrl+Z)">Undo</button>
+  <button data-b="redo" data-any title="Redo (Ctrl+Shift+Z)">Redo</button>
+</div>
+<main>
+  <section class="empty" id="empty">
+    <div>
+      <h2>Drop PDFs here to start</h2>
+      <p>Add as many PDFs or images as you like. Drag pages into order, rotate or delete them, add text, pictures or signatures, then save one combined PDF.</p>
+      <div class="row"><button class="pri" id="add2">Choose files</button><button id="demo">Try with sample pages</button></div>
+      <small>Everything happens on your device: nothing is uploaded, and the page is locked so it can't contact other websites.</small>
+    </div>
+    <svg class="art" viewBox="0 0 400 300" aria-hidden="true">
+      <defs><filter id="sh" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="6" stdDeviation="8" flood-opacity=".22"/></filter>
+      <g id="ln"><rect x="22" y="40" width="96" height="8" rx="3" fill="#dfe2e7"/><rect x="22" y="58" width="120" height="6" rx="3" fill="#eceef1"/><rect x="22" y="72" width="108" height="6" rx="3" fill="#eceef1"/><rect x="22" y="86" width="116" height="6" rx="3" fill="#eceef1"/><rect x="22" y="100" width="80" height="6" rx="3" fill="#eceef1"/><rect x="22" y="124" width="120" height="50" rx="4" fill="#f1f3f5"/><rect x="22" y="186" width="112" height="6" rx="3" fill="#eceef1"/><rect x="22" y="200" width="96" height="6" rx="3" fill="#eceef1"/></g></defs>
+      <g filter="url(#sh)"><g transform="translate(70 40) rotate(-9)"><rect width="164" height="220" rx="4" fill="#fff"/><use href="#ln"/></g>
+      <g transform="translate(170 36) rotate(7)"><rect width="164" height="220" rx="4" fill="#fff"/><use href="#ln"/></g>
+      <g transform="translate(118 50)"><rect width="164" height="220" rx="4" fill="#fff"/><use href="#ln"/><rect x="18" y="120" width="128" height="58" rx="4" fill="none" stroke="#e03131" stroke-width="3"/><path d="M30 214q30-14 60-2t50-6" fill="none" stroke="#e03131" stroke-width="3" stroke-linecap="round"/></g></g>
+    </svg>
+  </section>
+  <div class="grid" id="grid" role="list"></div>
+</main>
+<div class="ed" id="ed" hidden>
+  <div class="edbar">
+    <div class="seg" id="tools">
+      <button data-t="select" aria-pressed="false">Select</button>
+      <button data-t="text" aria-pressed="true">Text</button>
+      <button data-t="img" aria-pressed="false">Image</button>
+      <button data-t="cover" aria-pressed="false">Cover</button>
+      <button data-t="hi" aria-pressed="false">Highlight</button>
+    </div>
+    <div class="grp" id="txtopts">
+      <select id="font" aria-label="Font"><option value="sans">Sans</option><option value="serif">Serif</option><option value="mono">Mono</option></select>
+      <select id="size" aria-label="Text size"><option>8</option><option>10</option><option>12</option><option selected>14</option><option>18</option><option>24</option><option>32</option><option>48</option><option>72</option></select>
+      <button id="bold" aria-pressed="false" title="Bold"><b>B</b></button>
+    </div>
+    <label>Colour <input type="color" id="col" value="#111111"></label>
+    <button id="adel" disabled>Remove item</button>
+    <span class="pg" id="pgl"></span>
+    <button id="prev" title="Previous page">‹</button><button id="next" title="Next page">›</button>
+    <button id="done" class="pri">Done</button>
+    <input id="imgf" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+  </div>
+  <div class="stage" id="stage"><div class="paper" id="paper"><canvas></canvas><div class="layer" id="layer"></div></div></div>
+  <div class="hint" id="hint"></div>
+</div>
+<div class="drop" id="drop" hidden>Drop to add files</div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
