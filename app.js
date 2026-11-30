@@ -39,8 +39,11 @@ async function readImage(f) {
   return { el, bytes, mime };
 }
 
+// The saved file takes the name of the first file added, unless the user has typed their own name.
+let nameTyped = false;
+function autoName(f) { if (nameTyped) return; $('#fname').value = f.name.replace(/\.[^.]+$/, '') + '.pdf' }
 async function addFiles(files) {
-  let added = 0;
+  let added = 0; const wasEmpty = !S.pages.length;
   for (const f of files) {
     const isPdf = f.type === 'application/pdf' || /\.pdf$/i.test(f.name);
     try {
@@ -51,12 +54,12 @@ async function addFiles(files) {
         const pages = [];
         for (let i = 0; i < doc.numPages; i++) { const p = await doc.getPage(i + 1), v = p.getViewport({ scale: 1, rotation: 0 }); pages.push({ id: 'p' + (nid++), src: id, idx: i, ow: v.width, oh: v.height, irot: p.rotate || 0, rot: 0, ann: [] }) }
         if (!added) push();
-        S.srcs[id] = { id, kind: 'pdf', name: f.name, bytes: buf, doc, color }; S.pages.push(...pages); added++;
+        S.srcs[id] = { id, kind: 'pdf', name: f.name, bytes: buf, doc, color }; S.pages.push(...pages); if (wasEmpty && !added) autoName(f); added++;
       } else if (/^image\//.test(f.type)) {
         const im = await readImage(f);
         if (!added) push();
         S.srcs[id] = { id, kind: 'img', name: f.name, ...im, color };
-        S.pages.push({ id: 'p' + (nid++), src: id, idx: 0, ow: im.el.naturalWidth * .75, oh: im.el.naturalHeight * .75, irot: 0, rot: 0, ann: [] }); added++;
+        S.pages.push({ id: 'p' + (nid++), src: id, idx: 0, ow: im.el.naturalWidth * .75, oh: im.el.naturalHeight * .75, irot: 0, rot: 0, ann: [] }); if (wasEmpty && !added) autoName(f); added++;
       } else toast(`${f.name} isn't a PDF or image, so it was skipped`);
     } catch (e) { console.error(e); toast(e && e.name === 'PasswordException' ? `${f.name} is password-protected and can't be opened here` : `Couldn't open ${f.name}`, 4500) }
   }
@@ -192,6 +195,7 @@ $('#bar').addEventListener('click', e => {
   else act(a, ids);
 });
 $('#save').onclick = () => save(S.pages, $('#fname').value);
+$('#fname').addEventListener('input', () => nameTyped = true);
 $('#fname').addEventListener('change', e => { let v = e.target.value.trim() || 'merged'; if (!/\.pdf$/i.test(v)) v += '.pdf'; e.target.value = v });
 
 // ---------- building the PDF ----------
